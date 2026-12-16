@@ -18,7 +18,7 @@ featured_image: ""
 
 ## 送出研修生の報告書
 
-研修内容や現地での生活を紹介した写真入りの報告書です。実際の生活費や研修志望者へのアドバイスなども載っていますので参考にしてください。
+研修内容や現地での生活を紹介した写真入りの報告書（直近5年度分）です。実際の生活費や研修志望者へのアドバイスなども載っていますので参考にしてください。
 
 なお、公開に同意を得たものだけを掲載していますので、その数は送出国の人数を反映するものではありません。
 
@@ -28,12 +28,12 @@ featured_image: ""
 | FY2026 | 都市システム | チェコ共和国 | [PDF](/files/internship/reports/training-report-fy2026-cz-matsuda.pdf) |
 | FY2026 | 機械工学 | チェコ共和国 | [PDF](/files/internship/reports/training-report-fy2026-cz-watanabe.pdf) |
 | FY2026 | 微生物学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-okumura.pdf) |
-| FY2026 | 情報工学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-anonymous2.pdf) |
+| FY2026 | 情報工学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-anonymous-2.pdf) |
 | FY2026 | 地理学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-anonymous-3.pdf) |
 | FY2026 | 都市工学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-anonymous-4.pdf) |
 | FY2026 | 機械工学 | ポーランド共和国 | [PDF](/files/internship/reports/training-report-fy2026-pl-anonymous.pdf) |
 | FY2026 | 物理学 | セルビア共和国 | [PDF](/files/internship/reports/training-report-fy2026-rs-anonymous.pdf) |
-| FY2026 | 無機材料学 | スロバキア共和国 | [PDF](/files/internship/reports/training-report-fy2026-sl-anonymous.pdf) |
+| FY2026 | 無機材料学 | スロバキア共和国 | [PDF](/files/internship/reports/training-report-fy2026-sk-anonymous.pdf) |
 | FY2025 | 物理物質科学 | オーストリア共和国 | [PDF](/files/internship/reports/training-report-fy2025-at-ichikawa.pdf) |
 | FY2025 | 保健学 | チェコ共和国 | [PDF](/files/internship/reports/training-report-fy2025-cz-anonymous.pdf) |
 | FY2025 | 高分子化学 | チェコ共和国 | [PDF](/files/internship/reports/training-report-fy2025-cz-anonymous-2.pdf) |
