@@ -6,9 +6,9 @@ featured_image: ""
 
 ## 研修生交換実績
 
-各年度に交換した研修生の人数とその内訳（国・専門分野別）を示します。
+直近の10年度に交換した人数の内訳を国別・専門分野別に示します。
 
-| 年度 | 交換実績 | 年度 | 交換実績 |
+| 年度 | 実績 | 年度 | 実績 |
 | --- | ---- | --- | ---- |
 | FY2026 | [PDF ](/files/internship/reports/exchange-results-fy2026.pdf) | FY2021 | [PDF ](/files/internship/reports/exchange-results-fy2021.pdf) |
 | FY2025 | [PDF ](/files/internship/reports/exchange-results-fy2025.pdf) | FY2020 | [PDF ](/files/internship/reports/exchange-results-fy2020.pdf) |
@@ -20,7 +20,7 @@ featured_image: ""
 
 研修内容や現地での生活を紹介した写真入りの報告書（直近5年度分）です。実際の生活費や研修志望者へのアドバイスなども載っていますので参考にしてください。
 
-なお、公開に同意を得たものだけを掲載していますので、その数は送出国の人数を反映するものではありません。
+なお、公開に同意を得たものだけを掲載していますので、その数は必ずしも送出国の人数を反映しておりません。
 
 | 年度   | 専門分野      | 送出国           | 研修報告書 |
 | ------ | ----- | ------ | ----- |
