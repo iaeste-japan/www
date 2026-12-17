@@ -28,7 +28,7 @@ featured_image: ""
 | FY2026 | 都市システム | チェコ共和国 | [PDF](/files/internship/reports/training-report-fy2026-cz-matsuda.pdf) |
 | FY2026 | 機械工学 | チェコ共和国 | [PDF](/files/internship/reports/training-report-fy2026-cz-watanabe.pdf) |
 | FY2026 | 微生物学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-okumura.pdf) |
-| FY2026 | 情報工学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-anonymous-2.pdf) |
+| FY2026 | 生理学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-anonymous-2.pdf) |
 | FY2026 | 地理学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-anonymous-3.pdf) |
 | FY2026 | 都市工学 | ドイツ連邦共和国 | [PDF](/files/internship/reports/training-report-fy2026-de-anonymous-4.pdf) |
 | FY2026 | 機械工学 | ポーランド共和国 | [PDF](/files/internship/reports/training-report-fy2026-pl-anonymous.pdf) |
