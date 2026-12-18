@@ -24,9 +24,9 @@ images:
   - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/firebase-tools:latest"
 
 substitutions:
-  _NODE_BASE_IMAGE: "node:24-trixie-slim"
+  _NODE_BASE_IMAGE: "node:26-trixie-slim"
   _NPM_VERSION: "latest"
-  _FIREBASE_TOOLS_VERSION: "15.32.0"
+  _FIREBASE_TOOLS_VERSION: "16.0.1"
 
 options:
   workerRelease: regular
