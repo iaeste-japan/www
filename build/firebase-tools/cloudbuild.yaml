@@ -1,8 +1,26 @@
 steps:
-  - name: "gcr.io/cloud-builders/docker"
+  # Use a dedicated BuildKit builder so attestations do not depend on
+  # the Docker daemon's local image store.
+  - name: "gcr.io/cloud-builders/docker:29"
+    id: "create-buildkit-builder"
+    args:
+      - "buildx"
+      - "create"
+      - "--name"
+      - "firebase-tools-builder"
+      - "--driver"
+      - "docker-container"
+
+  - name: "gcr.io/cloud-builders/docker:29"
     id: "build-firebase-tools-image"
     args:
+      - "buildx"
       - "build"
+      - "--builder"
+      - "firebase-tools-builder"
+      - "--sbom=true"
+      - "--provenance=mode=min"
+      - "--push"
       - "--pull"
       - "--no-cache"
       - "--file"
@@ -14,16 +32,13 @@ steps:
       - "--build-arg"
       - "FIREBASE_TOOLS_VERSION=${_FIREBASE_TOOLS_VERSION}"
       - "--tag"
-      - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/firebase-tools:${_FIREBASE_TOOLS_VERSION}"
+      - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/${_IMAGE_NAME}:${_FIREBASE_TOOLS_VERSION}"
       - "--tag"
-      - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/firebase-tools:latest"
+      - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/${_IMAGE_NAME}:latest"
       - "build/firebase-tools"
 
-images:
-  - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/firebase-tools:${_FIREBASE_TOOLS_VERSION}"
-  - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/firebase-tools:latest"
-
 substitutions:
+  _IMAGE_NAME: "firebase-tools"
   _NODE_BASE_IMAGE: "node:26-trixie-slim"
   _NPM_VERSION: "latest"
   _FIREBASE_TOOLS_VERSION: "16.0.1"
