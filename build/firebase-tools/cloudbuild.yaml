@@ -63,6 +63,7 @@ steps:
           > /workspace/firebase-tools.sbom.json
         python3 - <<'PY'
         import json
+        import re
 
         with open("/workspace/firebase-tools.sbom.json") as f:
             sbom = json.load(f)
@@ -70,6 +71,31 @@ steps:
                 sbom.get("spdxVersion") not in ("SPDX-2.2", "SPDX-2.3") or
                 not isinstance(sbom.get("packages"), list) or not sbom["packages"]):
             raise SystemExit("Missing, empty or unsupported SPDX SBOM")
+
+        def package_version(name):
+            versions = [
+                package.get("versionInfo") for package in sbom["packages"]
+                if package.get("name") == name
+            ]
+            if not versions or any(
+                not isinstance(version, str) or
+                not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", version)
+                for version in versions
+            ):
+                raise SystemExit(f"Missing or invalid SBOM version for {name}")
+            if len(set(versions)) != 1:
+                raise SystemExit(f"Ambiguous SBOM versions for {name}: {versions}")
+            return versions[0]
+
+        firebase = package_version("firebase-tools")
+        node = package_version("node")
+        npm = package_version("npm")
+        tag = f"{firebase}-node{node}-npm{npm}"
+        if len(tag) > 128:
+            raise SystemExit("Detailed image tag exceeds 128 characters")
+        with open("/workspace/firebase-tools.detailed-tag", "w") as f:
+            f.write(tag + "\n")
+        print(f"Detailed image tag: {tag}")
         PY
         printf '%s\n' "$${REF}" > /workspace/firebase-tools.image-ref
 
@@ -79,10 +105,17 @@ steps:
     args:
       - "-ceu"
       - |
+        REF="$$(cat /workspace/firebase-tools.image-ref)"
+        TAG="$$(cat /workspace/firebase-tools.detailed-tag)"
         gcloud artifacts sbom load \
           --source=/workspace/firebase-tools.sbom.json \
-          --uri="$$(cat /workspace/firebase-tools.image-ref)" \
+          --uri="$${REF}" \
           --destination="gs://artifactanalysis-asia-northeast1-${PROJECT_NUMBER}" \
+          --project="${PROJECT_ID}" \
+          --quiet
+        # Add a tag to the same index; do not repush or rebuild the image.
+        gcloud artifacts docker tags add \
+          "$${REF}" "$${REF%@*}:$${TAG}" \
           --project="${PROJECT_ID}" \
           --quiet
 
