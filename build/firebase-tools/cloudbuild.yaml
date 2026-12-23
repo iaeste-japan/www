@@ -21,6 +21,7 @@ steps:
       - "--sbom=true"
       - "--provenance=mode=min"
       - "--push"
+      - "--metadata-file=/workspace/firebase-tools.metadata.json"
       - "--pull"
       - "--no-cache"
       - "--file"
@@ -36,6 +37,54 @@ steps:
       - "--tag"
       - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/${_IMAGE_NAME}:latest"
       - "build/firebase-tools"
+
+  # Register the same BuildKit-generated SBOM in Artifact Analysis so it is
+  # also visible in the Artifact Registry console.
+  - name: "gcr.io/cloud-builders/docker:29"
+    id: "extract-sbom"
+    entrypoint: "bash"
+    args:
+      - "-ceu"
+      - |
+        DIGEST="$$(python3 - <<'PY'
+        import json
+        import re
+
+        with open("/workspace/firebase-tools.metadata.json") as f:
+            digest = json.load(f)["containerimage.digest"]
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise SystemExit("Invalid image digest")
+        print(digest)
+        PY
+        )"
+        REF="asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/${_IMAGE_NAME}@$${DIGEST}"
+        docker buildx imagetools inspect "$${REF}" \
+          --format '{{ json .SBOM.SPDX }}' \
+          > /workspace/firebase-tools.sbom.json
+        python3 - <<'PY'
+        import json
+
+        with open("/workspace/firebase-tools.sbom.json") as f:
+            sbom = json.load(f)
+        if (not isinstance(sbom, dict) or
+                sbom.get("spdxVersion") not in ("SPDX-2.2", "SPDX-2.3") or
+                not isinstance(sbom.get("packages"), list) or not sbom["packages"]):
+            raise SystemExit("Missing, empty or unsupported SPDX SBOM")
+        PY
+        printf '%s\n' "$${REF}" > /workspace/firebase-tools.image-ref
+
+  - name: "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable"
+    id: "register-sbom"
+    entrypoint: "bash"
+    args:
+      - "-ceu"
+      - |
+        gcloud artifacts sbom load \
+          --source=/workspace/firebase-tools.sbom.json \
+          --uri="$$(cat /workspace/firebase-tools.image-ref)" \
+          --destination="gs://artifactanalysis-asia-northeast1-${PROJECT_NUMBER}" \
+          --project="${PROJECT_ID}" \
+          --quiet
 
 substitutions:
   _IMAGE_NAME: "firebase-tools"
