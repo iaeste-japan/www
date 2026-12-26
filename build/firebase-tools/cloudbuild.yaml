@@ -106,18 +106,34 @@ steps:
       - "-ceu"
       - |
         REF="$$(cat /workspace/firebase-tools.image-ref)"
-        TAG="$$(cat /workspace/firebase-tools.detailed-tag)"
         gcloud artifacts sbom load \
           --source=/workspace/firebase-tools.sbom.json \
           --uri="$${REF}" \
           --destination="gs://artifactanalysis-asia-northeast1-${PROJECT_NUMBER}" \
           --project="${PROJECT_ID}" \
           --quiet
-        # Add a tag to the same index; do not repush or rebuild the image.
-        gcloud artifacts docker tags add \
-          "$${REF}" "$${REF%@*}:$${TAG}" \
-          --project="${PROJECT_ID}" \
-          --quiet
+
+  # Retag the existing index via the registry protocol; no tag deletion is needed.
+  - name: "gcr.io/cloud-builders/docker:29"
+    id: "add-detailed-tag"
+    entrypoint: "bash"
+    args:
+      - "-ceu"
+      - |
+        set -o pipefail
+        REF="$$(cat /workspace/firebase-tools.image-ref)"
+        TAG="$$(cat /workspace/firebase-tools.detailed-tag)"
+        TARGET="$${REF%@*}:$${TAG}"
+        docker buildx imagetools create --tag "$${TARGET}" "$${REF}"
+
+        DIGEST="$$(docker buildx imagetools inspect "$${TARGET}" \
+          --format '{{ json .Manifest }}' | \
+          python3 -c 'import json, sys; print(json.load(sys.stdin)["digest"])')"
+        if [[ "$${DIGEST}" != "$${REF##*@}" ]]; then
+          echo "Detailed tag digest mismatch: expected $${REF##*@}, got $${DIGEST}" >&2
+          exit 1
+        fi
+        echo "Verified detailed tag: $${TARGET}@$${DIGEST}"
 
 substitutions:
   _IMAGE_NAME: "firebase-tools"
