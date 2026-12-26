@@ -171,3 +171,15 @@ blockquote.alert-caution {
 blockquote.alert-caution p.alert-heading {
     color: #8b0000; /* Specific color for Caution heading */
 }
+
+/* Keep the language-switcher heading accessible without taking up nav space. */
+.ananke-nav-panel > h4 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

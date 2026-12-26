@@ -1,6 +1,6 @@
 ---
-# Ananke's share partial compares this value to the literal string "false".
+title: News
 cascade:
   params:
-    disable_share: "false"
+    disable_share: false
 ---

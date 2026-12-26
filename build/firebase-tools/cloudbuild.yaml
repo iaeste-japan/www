@@ -1,8 +1,27 @@
 steps:
-  - name: "gcr.io/cloud-builders/docker"
+  # Use a dedicated BuildKit builder so attestations do not depend on
+  # the Docker daemon's local image store.
+  - name: "gcr.io/cloud-builders/docker:29"
+    id: "create-buildkit-builder"
+    args:
+      - "buildx"
+      - "create"
+      - "--name"
+      - "firebase-tools-builder"
+      - "--driver"
+      - "docker-container"
+
+  - name: "gcr.io/cloud-builders/docker:29"
     id: "build-firebase-tools-image"
     args:
+      - "buildx"
       - "build"
+      - "--builder"
+      - "firebase-tools-builder"
+      - "--sbom=true"
+      - "--provenance=mode=min"
+      - "--push"
+      - "--metadata-file=/workspace/firebase-tools.metadata.json"
       - "--pull"
       - "--no-cache"
       - "--file"
@@ -14,16 +33,110 @@ steps:
       - "--build-arg"
       - "FIREBASE_TOOLS_VERSION=${_FIREBASE_TOOLS_VERSION}"
       - "--tag"
-      - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/firebase-tools:${_FIREBASE_TOOLS_VERSION}"
+      - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/${_IMAGE_NAME}:${_FIREBASE_TOOLS_VERSION}"
       - "--tag"
-      - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/firebase-tools:latest"
+      - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/${_IMAGE_NAME}:latest"
       - "build/firebase-tools"
 
-images:
-  - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/firebase-tools:${_FIREBASE_TOOLS_VERSION}"
-  - "asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/firebase-tools:latest"
+  # Register the same BuildKit-generated SBOM in Artifact Analysis so it is
+  # also visible in the Artifact Registry console.
+  - name: "gcr.io/cloud-builders/docker:29"
+    id: "extract-sbom"
+    entrypoint: "bash"
+    args:
+      - "-ceu"
+      - |
+        DIGEST="$$(python3 - <<'PY'
+        import json
+        import re
+
+        with open("/workspace/firebase-tools.metadata.json") as f:
+            digest = json.load(f)["containerimage.digest"]
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise SystemExit("Invalid image digest")
+        print(digest)
+        PY
+        )"
+        REF="asia-northeast1-docker.pkg.dev/${PROJECT_ID}/cloud-builders/${_IMAGE_NAME}@$${DIGEST}"
+        docker buildx imagetools inspect "$${REF}" \
+          --format '{{ json .SBOM.SPDX }}' \
+          > /workspace/firebase-tools.sbom.json
+        python3 - <<'PY'
+        import json
+        import re
+
+        with open("/workspace/firebase-tools.sbom.json") as f:
+            sbom = json.load(f)
+        if (not isinstance(sbom, dict) or
+                sbom.get("spdxVersion") not in ("SPDX-2.2", "SPDX-2.3") or
+                not isinstance(sbom.get("packages"), list) or not sbom["packages"]):
+            raise SystemExit("Missing, empty or unsupported SPDX SBOM")
+
+        def package_version(name):
+            versions = [
+                package.get("versionInfo") for package in sbom["packages"]
+                if package.get("name") == name
+            ]
+            if not versions or any(
+                not isinstance(version, str) or
+                not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", version)
+                for version in versions
+            ):
+                raise SystemExit(f"Missing or invalid SBOM version for {name}")
+            if len(set(versions)) != 1:
+                raise SystemExit(f"Ambiguous SBOM versions for {name}: {versions}")
+            return versions[0]
+
+        firebase = package_version("firebase-tools")
+        node = package_version("node")
+        npm = package_version("npm")
+        tag = f"{firebase}-node{node}-npm{npm}"
+        if len(tag) > 128:
+            raise SystemExit("Detailed image tag exceeds 128 characters")
+        with open("/workspace/firebase-tools.detailed-tag", "w") as f:
+            f.write(tag + "\n")
+        print(f"Detailed image tag: {tag}")
+        PY
+        printf '%s\n' "$${REF}" > /workspace/firebase-tools.image-ref
+
+  - name: "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable"
+    id: "register-sbom"
+    entrypoint: "bash"
+    args:
+      - "-ceu"
+      - |
+        REF="$$(cat /workspace/firebase-tools.image-ref)"
+        gcloud artifacts sbom load \
+          --source=/workspace/firebase-tools.sbom.json \
+          --uri="$${REF}" \
+          --destination="gs://artifactanalysis-asia-northeast1-${PROJECT_NUMBER}" \
+          --project="${PROJECT_ID}" \
+          --quiet
+
+  # Retag the existing index via the registry protocol; no tag deletion is needed.
+  - name: "gcr.io/cloud-builders/docker:29"
+    id: "add-detailed-tag"
+    entrypoint: "bash"
+    args:
+      - "-ceu"
+      - |
+        set -o pipefail
+        REF="$$(cat /workspace/firebase-tools.image-ref)"
+        TAG="$$(cat /workspace/firebase-tools.detailed-tag)"
+        TARGET="$${REF%@*}:$${TAG}"
+        docker buildx imagetools create --tag "$${TARGET}" "$${REF}"
+
+        DIGEST="$$(docker buildx imagetools inspect "$${TARGET}" \
+          --format '{{ json .Manifest }}' | \
+          python3 -c 'import json, sys; print(json.load(sys.stdin)["digest"])')"
+        if [[ "$${DIGEST}" != "$${REF##*@}" ]]; then
+          echo "Detailed tag digest mismatch: expected $${REF##*@}, got $${DIGEST}" >&2
+          exit 1
+        fi
+        echo "Verified detailed tag: $${TARGET}@$${DIGEST}"
 
 substitutions:
+  _IMAGE_NAME: "firebase-tools"
   _NODE_BASE_IMAGE: "node:26-trixie-slim"
   _NPM_VERSION: "latest"
   _FIREBASE_TOOLS_VERSION: "16.0.1"
