@@ -68,7 +68,6 @@ show_categories = false
 [params.ananke.social.share]
 networks = [
   "x-twitter",
-  "instagram",
   "facebook"
 ]
 
