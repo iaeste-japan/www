@@ -4,4 +4,4 @@ Contact: mailto:webmaster@iaeste.or.jp
 Contact: https://www.iaeste.or.jp/contact/
 Preferred-Languages: en, ja
 Canonical: https://www.iaeste.or.jp/.well-known/security.txt
-Expires: 2026-12-31T23:59:00Z
+Expires: 2027-12-31T23:59:00Z
